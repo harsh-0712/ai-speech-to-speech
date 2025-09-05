@@ -1,0 +1,13 @@
+spring:
+  ai:
+    openai:
+      api-key: {{OPENAPIKEY}}
+
+      chat:
+        options:
+          # fast + cheap, good for grammar; you can change later
+          model: gpt-4o-mini
+          temperature: 0
+  http:
+    codecs:
+      max-in-memory-size: 10MB

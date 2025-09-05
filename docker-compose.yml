@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+  # 1) Grammar: LanguageTool HTTP server
+  languagetool:
+    image: silviof/docker-languagetool:latest
+    container_name: languagetool
+    ports:
+      - "8010:8010"
+    environment:
+      - Java_Xms=64m
+      - Java_Xmx=512m
+    restart: unless-stopped
+    # Test: http://localhost:8010/v2/languages  (and POST /v2/check)
+
+  # 2) ASR: whisper.cpp HTTP server (OAI-like endpoints)
+  asr:
+    image: evilfreelancer/whisper-server:latest
+    container_name: whisper-asr
+    ports:
+      - "8080:8080"
+    environment:
+      # Pick a model you can run comfortably on CPU:
+      # tiny, base, small, medium, large-v3, etc.  Add "-en" for English-only (faster).
+      - WHISPER_ASR_MODEL=small.en
+      # Optional tuning:
+      - WHISPER_ASR_BEAM_SIZE=1
+      - WHISPER_ASR_COMPUTE_TYPE=int8
+    restart: unless-stopped
+    # Test (OpenAI-like): POST http://localhost:8080/v1/audio/transcriptions
+
+  # 3) TTS: Piper (Wyoming protocol on 10200)
+  piper:
+    image: lscr.io/linuxserver/piper:latest
+    container_name: piper
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      # choose a voice shipped by Piper (downloaded on first run)
+      - PIPER_VOICE=en_US-lessac-medium
+      # Optional synthesis params:
+      - PIPER_LENGTH=1.0
+      - PIPER_NOISE=0.667
+      - PIPER_NOISEW=0.333
+      - PIPER_SPEAKER=0
+      # Set STREAMING to any value to stream at sentence boundaries
+      # - STREAMING=true
+    volumes:
+      - ./piper-data:/config
+    ports:
+      - "10200:10200"
+    restart: unless-stopped
+    # Protocol: Wyoming (not REST). See alternatives below for HTTP.
